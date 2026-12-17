@@ -144,7 +144,10 @@ function drawPanel(origin, side, now) {
   }
   for (const id of game.found) {
     const d = game.level.diffs[id];
-    drawFoundRing(ctx, d.x, d.y, 40, now - (game.pops.get(id) || 0));
+    // clamp so the ring + check badge never clip at panel edges
+    const rx = Math.max(46, Math.min(PANEL_W - 46, d.x));
+    const ry = Math.max(46, Math.min(PANEL_H - 46, d.y));
+    drawFoundRing(ctx, rx, ry, 40, now - (game.pops.get(id) || 0));
   }
   ctx.restore();
 }
@@ -154,24 +157,26 @@ function drawPlay(now) {
   text('🏮 Paper Lantern', 30, 40, 34, INK, 'left', 800);
   text(game.endless ? `Endless · Round ${game.endlessRound + 1} · ${game.level.name}` : `Level ${game.levelIndex + 1} of 12 · ${game.level.name}`, 30, 78, 21, '#6a5a4a');
   // big remaining counter — the heart of the HUD
-  rr(470, 14, 340, 92, 20); ctx.fillStyle = INK; ctx.fill();
-  text(`${game.found.size} / ${game.level.diffs.length} FOUND`, 640, 42, 30, GOLD, 'center', 800, 'Verdana, sans-serif');
-  text(remaining() === 1 ? '1 difference remaining' : `${remaining()} differences remaining`, 640, 78, 20, CREAM, 'center', 700, 'Verdana, sans-serif');
-  // found pips
+  rr(470, 10, 340, 82, 20); ctx.fillStyle = INK; ctx.fill();
+  text(`${game.found.size} / ${game.level.diffs.length} FOUND`, 640, 36, 30, GOLD, 'center', 800, 'Verdana, sans-serif');
+  text(remaining() === 1 ? '1 difference remaining' : `${remaining()} differences remaining`, 640, 68, 20, CREAM, 'center', 700, 'Verdana, sans-serif');
+  // found pips — clear of the pill above and the panels below
   for (let i = 0; i < game.level.diffs.length; i++) {
-    ctx.beginPath(); ctx.arc(640 + (i - (game.level.diffs.length - 1) / 2) * 26, 122, 8, 0, 6.29);
+    const px = 640 + (i - (game.level.diffs.length - 1) / 2) * 26;
+    ctx.beginPath(); ctx.arc(px, 112, 7.5, 0, 6.29);
     ctx.fillStyle = i < game.found.size ? GREEN : 'rgba(38,32,28,0.18)'; ctx.fill();
-    if (i < game.found.size) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(640 + (i - (game.level.diffs.length - 1) / 2) * 26 - 4, 122); ctx.lineTo(640 + (i - (game.level.diffs.length - 1) / 2) * 26 - 1, 125.5); ctx.lineTo(640 + (i - (game.level.diffs.length - 1) / 2) * 26 + 4.5, 118.5); ctx.stroke(); }
+    if (i < game.found.size) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px - 3.6, 112); ctx.lineTo(px - 1.2, 115.2); ctx.lineTo(px + 4, 108.8); ctx.stroke(); }
   }
   // score / combo / timer
   text(`Score ${game.score}`, 1250, 36, 27, INK, 'right', 800, 'Verdana, sans-serif');
   if (game.combo > 1) text(`COMBO x${game.combo} 🔥`, 1250, 72, 22, RED, 'right', 800, 'Verdana, sans-serif');
   else text(`Mistakes ${game.mistakes}`, 1250, 72, 19, '#6a5a4a', 'right', 700, 'Verdana, sans-serif');
   const frac = timeLeft() / game.level.time;
-  rr(30, 104, 400, 13, 7); ctx.fillStyle = 'rgba(38,32,28,0.15)'; ctx.fill();
-  rr(30, 104, Math.max(13, 400 * frac), 13, 7); ctx.fillStyle = frac < 0.18 ? RED : frac < 0.4 ? VERMILION : GREEN; ctx.fill();
+  rr(30, 104, 318, 13, 7); ctx.fillStyle = 'rgba(38,32,28,0.15)'; ctx.fill();
+  rr(30, 104, Math.max(13, 318 * frac), 13, 7); ctx.fillStyle = frac < 0.18 ? RED : frac < 0.4 ? VERMILION : GREEN; ctx.fill();
   const secs = Math.ceil(timeLeft());
-  text(`⏱ ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`, 446, 111, 20, frac < 0.18 ? RED : INK, 'left', 800, 'Verdana, sans-serif');
+  // timer text sits between bar and pill, fully clear of both
+  text(`⏱ ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`, 358, 111, 20, frac < 0.18 ? RED : INK, 'left', 800, 'Verdana, sans-serif');
 
   drawPanel(LEFT, 0, now);
   drawPanel(RIGHT, 1, now);
@@ -200,8 +205,10 @@ function overlay(title, sub, actions) {
   ctx.strokeStyle = VERMILION; ctx.lineWidth = 4; ctx.stroke();
   text(title, 640, 330, 46, INK, 'center', 800);
   text(sub, 640, 386, 23, '#6a5a4a', 'center', 700);
+  const bw = Math.min(196, (548 - (actions.length - 1) * 16) / actions.length);
+  const totalW = bw * actions.length + (actions.length - 1) * 16;
   actions.forEach(([label, action], i) => {
-    button(640 - actions.length * 105 + i * 210, 440, 190, 56, label, action, { size: 21 });
+    button(640 - totalW / 2 + i * (bw + 16), 440, bw, 56, label, action, { size: 20 });
   });
 }
 
@@ -237,7 +244,7 @@ function drawMap(now) {
     rr(x, y, w, h, 18); ctx.fillStyle = '#fffdf6'; ctx.fill();
     ctx.strokeStyle = hover ? VERMILION : 'rgba(38,32,28,0.3)'; ctx.lineWidth = hover ? 4 : 2; ctx.stroke();
     ctx.save(); ctx.beginPath(); ctx.roundRect(x + 8, y + 8, w - 16, 84, 12); ctx.clip();
-    ctx.translate(x + 8, y + 8); ctx.scale((w - 16) / PANEL_W, 84 / PANEL_H);
+    const ts = (w - 16) / PANEL_W; ctx.translate(x + 8, y + 8 - 104); ctx.scale(ts, ts);
     paintScene(ctx, buildLevel(i), 'left', now);
     ctx.restore();
     text(`${i + 1}. ${THEMES[lv.theme].name}`, x + w / 2, y + 112, 18, INK, 'center', 800);
@@ -254,7 +261,7 @@ if (shot === 'play') {
   const now = performance.now();
   game.level.diffs.slice(0, 5).forEach((d, i) => { game.found.add(d.id); game.pops.set(d.id, now - 900 - i * 60); });
   game.score = 750; game.combo = 5; game.bestCombo = 5; game.elapsed = 47;
-  game.message = 'Found: sign text changed! 3 to go — keep the combo alive!';
+  game.message = 'Found one! 3 to go — keep the combo alive!';
   burst(LEFT.x + game.level.diffs[4].x, LEFT.y + game.level.diffs[4].y, 30);
   floatText(LEFT.x + game.level.diffs[4].x, LEFT.y + game.level.diffs[4].y - 52, '+200  COMBO x5');
 } else if (shot === 'map') game.screen = 'map';

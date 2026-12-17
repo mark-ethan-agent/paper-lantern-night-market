@@ -11,7 +11,7 @@ export function burst(x, y, n = 26) {
 export function confettiRain(w) {
   for (let i = 0; i < 130; i++) particles.push({ x: Math.random() * w, y: -20 - Math.random() * 220, vx: (Math.random() - 0.5) * 1.2, vy: 1.6 + Math.random() * 2.2, life: 1, decay: 0.0035, r: 3 + Math.random() * 4, color: COLORS[i % COLORS.length], rect: true, rot: Math.random() * 6.28 });
 }
-export function floatText(x, y, text, color = '#f7d154') { floaters.push({ x, y, text, color, life: 1 }); }
+export function floatText(x, y, text, color = '#f7d154') { floaters.push({ x: Math.max(155, Math.min(1125, x)), y, text, color, life: 1 }); }
 
 export function drawEffects(ctx) {
   for (let i = particles.length - 1; i >= 0; i--) {
